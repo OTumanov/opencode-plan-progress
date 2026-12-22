@@ -2,7 +2,7 @@
 
 OpenCode V2 TUI plugin: displays plan execution progress in the right sidebar (`sidebar.content` slot).
 
-The plugin watches the newest `.superpowers/sdd/<plan>/plan-state.json` in the current worktree **whose `session_id` matches the active OpenCode session** and renders:
+The plugin watches the newest `.superpowers/sdd/<plan>/plan-state*.json` in the current worktree **whose `session_id` matches the active OpenCode session** and renders:
 
 - plan title and `done/total` progress;
 - task list with status symbols: `✓` done, `●` in progress, `◐` in review, `!` blocked, `○` pending.

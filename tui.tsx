@@ -26,19 +26,28 @@ function findLatestState(root: string | undefined, sessionID: string | undefined
   let bestState: PlanState | null = null
   let bestMtime = -1
   try {
-    for (const name of readdirSync(base)) {
-      const path = joinPath(base, name, "plan-state.json")
-      if (!existsSync(path)) continue
-      const mtime = statSync(path).mtimeMs
-      if (mtime <= bestMtime) continue
+    for (const planName of readdirSync(base)) {
+      const planDir = joinPath(base, planName)
+      let entries: string[]
       try {
-        const state = JSON.parse(readFileSync(path, "utf8")) as PlanState
-        if (!state || !Array.isArray(state.tasks)) continue
-        if (String(state.session_id || "").trim() !== sid) continue
-        bestMtime = mtime
-        bestState = state
+        entries = readdirSync(planDir)
       } catch {
-        /* ignore invalid state files; try other plans */
+        continue
+      }
+      for (const fileName of entries) {
+        if (!fileName.startsWith("plan-state") || !fileName.endsWith(".json")) continue
+        const path = joinPath(planDir, fileName)
+        const mtime = statSync(path).mtimeMs
+        if (mtime <= bestMtime) continue
+        try {
+          const state = JSON.parse(readFileSync(path, "utf8")) as PlanState
+          if (!state || !Array.isArray(state.tasks)) continue
+          if (String(state.session_id || "").trim() !== sid) continue
+          bestMtime = mtime
+          bestState = state
+        } catch {
+          /* ignore invalid state files; try other plans */
+        }
       }
     }
   } catch {
@@ -98,10 +107,13 @@ function PlanView(props: { context: any; sessionID: string }) {
       }
     }
     const root = loc?.worktree ?? loc?.directory ?? process.cwd()
-    setState(findLatestState(root))
+    setState(findLatestState(root, props.sessionID))
   }
 
-  update()
+  createEffect(() => {
+    props.sessionID
+    update()
+  })
   const timer = setInterval(update, 1000)
   onCleanup(() => clearInterval(timer))
 
