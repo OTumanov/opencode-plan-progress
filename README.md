@@ -33,7 +33,7 @@ Run `/reload` in OpenCode TUI (or `opencode reload`) after changing plugin confi
 
 ## State file
 
-Create `.superpowers/sdd/<plan>/plan-state.json` in the repository worktree:
+Create `.superpowers/sdd/<plan>/plan-state-<session_id>.json` in the repository worktree (per-session file; do not share one `plan-state.json` between concurrent sessions):
 
 ```json
 {
@@ -49,7 +49,7 @@ Create `.superpowers/sdd/<plan>/plan-state.json` in the repository worktree:
 }
 ```
 
-`session_id` is required: take it from `$OPENCODE_SESSION_ID`. This prevents switching between OpenCode sessions in one window from showing another session's plan. If no state matches the active session, the sidebar section stays hidden.
+`session_id` is required: take it from `$OPENCODE_SESSION_ID`. Use a per-session filename (`plan-state-<session_id>.json`) so concurrent sessions in the same worktree never overwrite each other. The plugin scans all `plan-state*.json` files and matches `session_id`; if no state matches the active session, the sidebar section stays hidden.
 
 Allowed statuses: `pending`, `in_progress`, `review`, `done`, `blocked`.
 
