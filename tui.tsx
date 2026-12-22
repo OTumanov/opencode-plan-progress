@@ -5,46 +5,46 @@
  * @jsxImportSource @opentui/solid
  */
 import { Plugin } from "@opencode/plugin/tui"
-import { createSignal, onCleanup, Show, For } from "solid-js"
+import { createSignal, createEffect, onCleanup, Show, For } from "solid-js"
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 
 type TaskStatus = "pending" | "in_progress" | "review" | "done" | "blocked"
 type PlanTask = { id: string; title: string; status: TaskStatus }
-type PlanState = { title?: string; plan?: string; tasks?: PlanTask[]; updated_at?: string }
+type PlanState = { session_id?: string; title?: string; plan?: string; tasks?: PlanTask[]; updated_at?: string }
 type Tone = "muted" | "success" | "warning" | "error" | "accent"
 
 function joinPath(root: string, ...parts: string[]): string {
   return root.replace(/\/+$/, "") + "/" + parts.join("/")
 }
 
-function findLatestState(root: string | undefined): PlanState | null {
+function findLatestState(root: string | undefined, sessionID: string | undefined): PlanState | null {
   const dir = root ? root.replace(/\/+$/, "") : ""
-  if (!dir) return null
+  const sid = String(sessionID || "").trim()
+  if (!dir || !sid) return null
   const base = joinPath(dir, ".superpowers", "sdd")
   if (!existsSync(base)) return null
-  let bestPath = ""
+  let bestState: PlanState | null = null
   let bestMtime = -1
   try {
     for (const name of readdirSync(base)) {
       const path = joinPath(base, name, "plan-state.json")
       if (!existsSync(path)) continue
       const mtime = statSync(path).mtimeMs
-      if (mtime > bestMtime) {
+      if (mtime <= bestMtime) continue
+      try {
+        const state = JSON.parse(readFileSync(path, "utf8")) as PlanState
+        if (!state || !Array.isArray(state.tasks)) continue
+        if (String(state.session_id || "").trim() !== sid) continue
         bestMtime = mtime
-        bestPath = path
+        bestState = state
+      } catch {
+        /* ignore invalid state files; try other plans */
       }
     }
   } catch {
     return null
   }
-  if (!bestPath) return null
-  try {
-    const state = JSON.parse(readFileSync(bestPath, "utf8")) as PlanState
-    if (!state || !Array.isArray(state.tasks)) return null
-    return state
-  } catch {
-    return null
-  }
+  return bestState
 }
 
 function statusIcon(status: TaskStatus): { icon: string; tone: Tone } {
