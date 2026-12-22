@@ -37,6 +37,7 @@ Create `.superpowers/sdd/<plan>/plan-state.json` in the repository worktree:
 
 ```json
 {
+  "session_id": "ses_...",
   "plan": "doc/plans/example.md",
   "title": "Example implementation plan",
   "updated_at": "2026-12-22T07:00:00Z",
@@ -48,9 +49,11 @@ Create `.superpowers/sdd/<plan>/plan-state.json` in the repository worktree:
 }
 ```
 
+`session_id` is required: take it from `$OPENCODE_SESSION_ID`. This prevents switching between OpenCode sessions in one window from showing another session's plan. If no state matches the active session, the sidebar section stays hidden.
+
 Allowed statuses: `pending`, `in_progress`, `review`, `done`, `blocked`.
 
-If multiple plans have a state file, the most recently modified `plan-state.json` wins.
+If multiple plans have a state file for the same session, the most recently modified matching `plan-state.json` wins. Files with another `session_id` are ignored.
 
 ## Agent auto-install
 
